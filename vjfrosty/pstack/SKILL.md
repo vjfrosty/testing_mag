@@ -9,8 +9,8 @@ pstack 0.15.48, packed as one skill. Each pstack skill lives at `skills/<name>/S
 
 ## Before anything else
 
-1. Read [the Claude Code adapter](docs/harness/claude-code.md). The bundled skills use Cursor tool and path names, and the adapter maps them. Where it disagrees with "Bundle overrides" below, the overrides win.
-   - No `Agent` tool in this session (claude.ai chat or project) → also read [pstack on claude.ai](docs/harness/claude-ai.md) and run its "Detect first" checks. It says how each subagent, shell, browser, and PR step runs there, and it wins over the adapter.
+1. Read [pstack in Claude Code](docs/harness/claude-code.md). The bundled skills are already rewritten for Claude Code. That file covers subagents, models, and the Cursor-only steps a rewrite cannot remove.
+   - No `Agent` tool in this session (claude.ai chat or project) → also read [pstack on claude.ai](docs/harness/claude-ai.md) and run its "Detect first" checks. It says how each subagent, shell, browser, and PR step runs there, and it wins over the Claude Code notes.
 2. Pick the skill from the user's request:
    - The user names one (`/pstack <name>`, "use <name>", "unslop this") → that skill.
    - Rigorous engineering work of any kind (bug, feature, refactor, perf, investigation, PR, overnight run) → `poteto-mode`. It picks a playbook and pulls in the other skills itself.
@@ -18,17 +18,13 @@ pstack 0.15.48, packed as one skill. Each pstack skill lives at `skills/<name>/S
    - First use, or the user wants to choose models → `setup-pstack`.
 3. Read `skills/<name>/SKILL.md` with the Read tool and follow it. Resolve the links it contains relative to that file.
 
-## Bundle overrides
+## Bundle notes
 
-This bundle is a single skill, not the pstack plugin, so these rows of the adapter change:
-
-| Adapter says | In this bundle |
+| pstack says | In this bundle |
 | --- | --- |
-| Run another pstack skill: read `<pstack>/skills/<name>/SKILL.md` | `<pstack>` is the folder holding this file. Read the skill from there. Never call the Skill tool for a bundled skill. |
-| Tell the user to type `/pstack:<name>` | Tell them to type `/pstack <name>`. |
-| `subagent_type: "pstack:poteto-agent"` or `"pstack:comment-sicko"` | Those agent types do not exist here. Spawn `general-purpose`, and start the brief with `Read <pstack>/agents/<agent>.md and follow it as your instructions.` with the absolute path. Map the agent file's `model:` line with the adapter's Models table and pass it on the Agent call. |
 | `/deslop`, `control-ui`, or `control-cli` "from the `cursor-team-kit` plugin" | Bundled here. Read `<pstack>/skills/<name>/SKILL.md`. You do not need that plugin. |
-| In Claude Code, `control-ui` needs a browser | Use the session's Playwright or Chromium. With none, use a browser MCP tool if the session has one, else the `run` skill, and say which driver produced the evidence. |
+| `control-ui` needs a browser | Use the session's Playwright or Chromium. With none, use a browser MCP tool if the session has one, else the `run` skill, and say which driver produced the evidence. |
+| `subagent_type: "poteto-agent"` or `"comment-sicko"` | See Subagents in the Claude Code notes: use the agent type if it is installed, else `general-purpose` with the agent file as its first read. |
 
 ## Entry points
 

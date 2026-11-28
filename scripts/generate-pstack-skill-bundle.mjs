@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { LEFTOVERS, rewrite } from "./pstack-claude-code-rewrites.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PSTACK = join(ROOT, "pstack");
@@ -16,6 +17,8 @@ const OUT = join(ROOT, "vjfrosty");
 const BUNDLE = "pstack";
 const ADAPTER = "docs/harness/claude-code.md";
 const CLAUDE_AI = "docs/harness/claude-ai.md";
+// The bundle's skills are rewritten for Claude Code, so it ships these notes in place of the name-mapping adapter.
+const NOTES = "docs/harness/claude-code-skill.md";
 // pstack skills call these cursor-team-kit skills by name, so the bundle carries them.
 const KIT = join(ROOT, "cursor-team-kit");
 const KIT_SKILLS = ["control-ui", "control-cli", "deslop"];
@@ -80,8 +83,8 @@ pstack ${version}, packed as one skill. Each pstack skill lives at \`skills/<nam
 
 ## Before anything else
 
-1. Read [the Claude Code adapter](${ADAPTER}). The bundled skills use Cursor tool and path names, and the adapter maps them. Where it disagrees with "Bundle overrides" below, the overrides win.
-   - No \`Agent\` tool in this session (claude.ai chat or project) → also read [pstack on claude.ai](${CLAUDE_AI}) and run its "Detect first" checks. It says how each subagent, shell, browser, and PR step runs there, and it wins over the adapter.
+1. Read [pstack in Claude Code](${ADAPTER}). The bundled skills are already rewritten for Claude Code. That file covers subagents, models, and the Cursor-only steps a rewrite cannot remove.
+   - No \`Agent\` tool in this session (claude.ai chat or project) → also read [pstack on claude.ai](${CLAUDE_AI}) and run its "Detect first" checks. It says how each subagent, shell, browser, and PR step runs there, and it wins over the Claude Code notes.
 2. Pick the skill from the user's request:
    - The user names one (\`/pstack <name>\`, "use <name>", "unslop this") → that skill.
    - Rigorous engineering work of any kind (bug, feature, refactor, perf, investigation, PR, overnight run) → \`poteto-mode\`. It picks a playbook and pulls in the other skills itself.
@@ -89,17 +92,13 @@ pstack ${version}, packed as one skill. Each pstack skill lives at \`skills/<nam
    - First use, or the user wants to choose models → \`setup-pstack\`.
 3. Read \`skills/<name>/SKILL.md\` with the Read tool and follow it. Resolve the links it contains relative to that file.
 
-## Bundle overrides
+## Bundle notes
 
-This bundle is a single skill, not the pstack plugin, so these rows of the adapter change:
-
-| Adapter says | In this bundle |
+| pstack says | In this bundle |
 | --- | --- |
-| Run another pstack skill: read \`<pstack>/skills/<name>/SKILL.md\` | \`<pstack>\` is the folder holding this file. Read the skill from there. Never call the Skill tool for a bundled skill. |
-| Tell the user to type \`/pstack:<name>\` | Tell them to type \`/pstack <name>\`. |
-| \`subagent_type: "pstack:poteto-agent"\` or \`"pstack:comment-sicko"\` | Those agent types do not exist here. Spawn \`general-purpose\`, and start the brief with \`Read <pstack>/agents/<agent>.md and follow it as your instructions.\` with the absolute path. Map the agent file's \`model:\` line with the adapter's Models table and pass it on the Agent call. |
 | \`/deslop\`, \`control-ui\`, or \`control-cli\` "from the \`cursor-team-kit\` plugin" | Bundled here. Read \`<pstack>/skills/<name>/SKILL.md\`. You do not need that plugin. |
-| In Claude Code, \`control-ui\` needs a browser | Use the session's Playwright or Chromium. With none, use a browser MCP tool if the session has one, else the \`run\` skill, and say which driver produced the evidence. |
+| \`control-ui\` needs a browser | Use the session's Playwright or Chromium. With none, use a browser MCP tool if the session has one, else the \`run\` skill, and say which driver produced the evidence. |
+| \`subagent_type: "poteto-agent"\` or \`"comment-sicko"\` | See Subagents in the Claude Code notes: use the agent type if it is installed, else \`general-purpose\` with the agent file as its first read. |
 
 ## Entry points
 
@@ -145,8 +144,24 @@ function resolve(from, href) {
   return existsSync(join(PSTACK, path)) ? path : undefined;
 }
 
-const copies = [...walk(SKILLS), ...walk(join(PSTACK, "agents")), ...walk(join(PSTACK, "docs/guide")), join(PSTACK, ADAPTER), join(PSTACK, CLAUDE_AI), join(PSTACK, "README.md"), join(PSTACK, "LICENSE")];
+const copies = [...walk(SKILLS), ...walk(join(PSTACK, "agents")), ...walk(join(PSTACK, "docs/guide")), join(PSTACK, CLAUDE_AI), join(PSTACK, "README.md"), join(PSTACK, "LICENSE")];
 const files = new Map(copies.map((path) => [relative(PSTACK, path), file(path)]));
+files.set(ADAPTER, file(join(PSTACK, NOTES)));
+
+// Rewrite the Cursor wording in skills and agents, then fail on any rule that matched nothing or any name left over.
+const REWRITABLE = /^(skills|agents)\/.*\.(md|sh)$/;
+const texts = new Map([...files].filter(([path]) => REWRITABLE.test(path)).map(([path, { bytes }]) => [path, bytes.toString("utf8")]));
+const missed = rewrite(texts);
+for (const [path, text] of texts) files.get(path).bytes = Buffer.from(text);
+for (const rule of missed) console.log(`FAIL rewrite matched nothing: ${String(rule.from).slice(0, 100)}`);
+const leftovers = [];
+for (const [path, text] of texts) {
+  text.split("\n").forEach((line, i) => {
+    if (path.endsWith(".md") && LEFTOVERS.some((re) => re.test(line))) leftovers.push(`${path}:${i + 1}: ${line.slice(0, 140)}`);
+  });
+}
+for (const line of leftovers) console.log(`FAIL Cursor name left: ${line}`);
+if (missed.length > 0 || leftovers.length > 0) process.exit(1);
 const has = (path) => files.has(path) || [...files.keys()].some((key) => key.startsWith(`${path}/`));
 for (const [path, entry] of files) {
   if (!path.endsWith(".md")) continue;
@@ -171,7 +186,9 @@ Generated by \`${COMMAND}\` from \`pstack/\`. Do not edit by hand.
 
 \`${BUNDLE}/\` is all of pstack packed as a single Agent Skill. Its \`SKILL.md\` routes to the ${skills.length} pstack skills and the ${KIT_SKILLS.length} \`cursor-team-kit\` skills they call (${KIT_SKILLS.join(", ")}). On claude.ai it also loads \`docs/harness/claude-ai.md\`, which says how each subagent, shell, browser, and PR step runs without a coding agent.
 
-- Claude Code: copy \`${BUNDLE}/\` to \`~/.claude/skills/${BUNDLE}/\` (or \`.claude/skills/${BUNDLE}/\` in a repo), then type \`/${BUNDLE} poteto-mode <task>\`.
+The skills are rewritten for Claude Code, not just copied: they name the \`Agent\` tool, \`AskUserQuestion\`, \`.claude/\` paths and Claude Code model values (\`opus xhigh\`), and \`setup-pstack\` writes \`~/.claude/rules/pstack-models.md\`. The rules live in \`scripts/pstack-claude-code-rewrites.mjs\`, and the generator fails when one stops matching or a Cursor name is left over.
+
+- Claude Code: copy \`${BUNDLE}/\` to \`~/.claude/skills/${BUNDLE}/\` (or \`.claude/skills/${BUNDLE}/\` in a repo), then type \`/${BUNDLE} poteto-mode <task>\`. Optionally copy \`${BUNDLE}/agents/*.md\` to \`~/.claude/agents/\` so \`poteto-agent\` and \`comment-sicko\` become real agent types.
 - claude.ai: run \`${COMMAND} --zip\` and upload \`vjfrosty/${BUNDLE}.zip\` under Settings → Capabilities → Skills.
 
 To install pstack as a plugin instead, with one slash command per skill, see \`harness/pstack/\`.

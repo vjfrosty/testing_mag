@@ -1,6 +1,6 @@
 # pstack on claude.ai
 
-Read this when pstack runs where the session has no `Agent` tool, such as a claude.ai chat or project. Apply it on top of [the Claude Code adapter](claude-code.md). Where the two disagree, this file wins.
+Read this when pstack runs where the session has no `Agent` tool, such as a claude.ai chat or project. Apply it on top of [pstack in Claude Code](claude-code.md). Where the two disagree, this file wins.
 
 pstack assumes a coding agent with subagents, a shell in your repository, a browser, and a forge CLI. claude.ai gives you a sandbox shell (code execution), the files the user uploads, and the connectors they enabled. Each section below names what is missing, what to do instead, and how to report it. Never claim a step ran in a way it did not.
 
