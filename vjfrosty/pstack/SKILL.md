@@ -10,6 +10,7 @@ pstack 0.15.48, packed as one skill. Each pstack skill lives at `skills/<name>/S
 ## Before anything else
 
 1. Read [the Claude Code adapter](docs/harness/claude-code.md). The bundled skills use Cursor tool and path names, and the adapter maps them. Where it disagrees with "Bundle overrides" below, the overrides win.
+   - No `Agent` tool in this session (claude.ai chat or project) → also read [pstack on claude.ai](docs/harness/claude-ai.md) and run its "Detect first" checks. It says how each subagent, shell, browser, and PR step runs there, and it wins over the adapter.
 2. Pick the skill from the user's request:
    - The user names one (`/pstack <name>`, "use <name>", "unslop this") → that skill.
    - Rigorous engineering work of any kind (bug, feature, refactor, perf, investigation, PR, overnight run) → `poteto-mode`. It picks a playbook and pulls in the other skills itself.
@@ -26,7 +27,8 @@ This bundle is a single skill, not the pstack plugin, so these rows of the adapt
 | Run another pstack skill: read `<pstack>/skills/<name>/SKILL.md` | `<pstack>` is the folder holding this file. Read the skill from there. Never call the Skill tool for a bundled skill. |
 | Tell the user to type `/pstack:<name>` | Tell them to type `/pstack <name>`. |
 | `subagent_type: "pstack:poteto-agent"` or `"pstack:comment-sicko"` | Those agent types do not exist here. Spawn `general-purpose`, and start the brief with `Read <pstack>/agents/<agent>.md and follow it as your instructions.` with the absolute path. Map the agent file's `model:` line with the adapter's Models table and pass it on the Agent call. |
-| No Agent, Bash, or file tools (claude.ai chat) | Do the step yourself in this conversation, and say in one line which step you ran inline. |
+| `/deslop`, `control-ui`, or `control-cli` "from the `cursor-team-kit` plugin" | Bundled here. Read `<pstack>/skills/<name>/SKILL.md`. You do not need that plugin. |
+| In Claude Code, `control-ui` needs a browser | Use the session's Playwright or Chromium. With none, use a browser MCP tool if the session has one, else the `run` skill, and say which driver produced the evidence. |
 
 ## Entry points
 
@@ -73,6 +75,16 @@ This bundle is a single skill, not the pstack plugin, so these rows of the adapt
 | [`unslop`](skills/unslop/SKILL.md) | Cut AI tells from any writing. |
 | [`why`](skills/why/SKILL.md) | Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds. Returns a cited read on decisions and tradeoffs. Use how for runtime behavior. |
 
+## Bundled from cursor-team-kit
+
+pstack's playbooks call these by name. They come from the `cursor-team-kit` plugin (MIT, `licenses/cursor-team-kit.txt`).
+
+| skill | use it for |
+| --- | --- |
+| [`control-ui`](skills/control-ui/SKILL.md) | Build or adapt a local browser/CDP harness to drive and inspect a web, IDE, or Electron UI. Use for local UI verification, screenshots, accessibility snapshots, perf profiles, visual diffs, or reproducing UI bugs. |
+| [`control-cli`](skills/control-cli/SKILL.md) | Build or adapt a local harness to drive, inspect, and profile an interactive CLI or TUI without external services. Use for CLI UX checks, startup regressions, memory leaks, hangs, prompt flows, or terminal demos. |
+| [`deslop`](skills/deslop/SKILL.md) | Remove AI-generated code slop and clean up code style |
+
 ## Principles
 
 `poteto-mode` cites these. Read a principle's SKILL.md before you cite it.
@@ -107,5 +119,6 @@ This bundle is a single skill, not the pstack plugin, so these rows of the adapt
 ## Also bundled
 
 - `agents/`: the `poteto-agent` and `comment-sicko` subagent definitions.
+- `docs/harness/`: the Claude Code adapter and the claude.ai fallbacks.
 - `docs/guide/`: the pstack guide, a walkthrough of a first real task.
 - `README.md`: the pstack readme. `LICENSE`: MIT.
