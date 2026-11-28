@@ -125,6 +125,97 @@ export const REWRITES = [
   { file: /^skills\/automate-me\/SKILL\.md$/, from: "Cursor's built-in `create-skill` (authoring)", to: "the `skill-creator` skill when the session has it (authoring)" },
   { file: /^skills\/automate-me\/SKILL\.md$/, from: "Use Cursor's built-in `create-skill` skill to author the skill.", to: "Use the `skill-creator` skill to author the skill when the session has it. Otherwise write the SKILL.md by hand." },
 
+  // poteto-mode cleanup: Claude Code's own disk use, not Cursor's app data.
+  {
+    file: /^skills\/poteto-mode\/playbooks\/worktree-cleanup\.md$/,
+    from: "`~/Library/Application Support/Cursor` (`state.vscdb.backup`, and `snapshots/roots/<root>` where a `<root>` named for a folder you opened as a workspace balloons)",
+    to: "old Claude Code session transcripts in `~/.claude/projects/` (largest folders first, and never the active workspace's)",
+  },
+
+  // README
+  { file: /^README\.md$/, from: /^# pstack\n\n/, to: "# pstack\n\n> this copy of pstack is rewritten for claude code and packed as one skill. the text is poteto's, adapted where cursor and claude code differ.\n\n" },
+  { file: /^README\.md$/, from: "this turns cursor into a real engineering team.", to: "this turns your coding agent into a real engineering team." },
+  {
+    file: /^README\.md$/,
+    from: "**cursor gives you the best of all worlds.** every frontier model has its strengths and weaknesses. use any model with pstack. in fact, many of my skills use multi-model workflows to take advantage of each model's unique strengths.",
+    to: "**use every model you have.** fable, opus, sonnet, and haiku each have strengths and weaknesses. many of my skills use multi-model workflows to take advantage of each model's unique strengths.",
+  },
+  {
+    file: /^README\.md$/,
+    from: /## install\n[\s\S]*?(?=## get started)/,
+    to: "## install\n\ncopy the `pstack` folder to `~/.claude/skills/pstack/`, or to `.claude/skills/pstack/` inside one repository, then start a new claude code session. every command is `/pstack <name>`, such as `/pstack poteto-mode`.\n\noptionally copy `pstack/agents/*.md` to `~/.claude/agents/`, so `poteto-agent` and `comment-sicko` become real agent types.\n\non claude.ai, upload `pstack.zip` under settings → capabilities → skills. there pstack has no subagents, so it runs their steps inline, as [pstack on claude.ai](./docs/harness/claude-ai.md) describes.\n\nthe skills are rewritten for claude code, so they name the `Agent` tool, `.claude/` paths, and claude code models. a step that needs a cursor-only feature, such as bugbot setup or cursor automations, is skipped with a one-line note.\n\n",
+  },
+  { file: /^README\.md$/, from: "pick `/poteto-mode` from the `/` menu before you type your task, so cursor attaches the skill to the message.", to: "type `/pstack poteto-mode` and then your task, so claude code loads the skill with the message." },
+  {
+    file: /^README\.md$/,
+    from: /^to keep \[`\/poteto-mode`\][^\n]*plain enter attaches it to one message only\.$/m,
+    to: "claude code has no custom modes. once loaded, the skill stays in the conversation, so say \"new task\" to switch tasks, and start a fresh chat with `/pstack poteto-mode` when a long one drifts.",
+  },
+  { file: /^README\.md$/, from: "works extremely well with cursor's `/loop` command. you can make cursor work for many hours", to: "works extremely well with claude code's `/loop`. you can make claude code work for many hours" },
+  {
+    file: /^README\.md$/,
+    from: /a few things `poteto-mode` references but doesn't bundle:[\s\S]*?install `cursor-team-kit` alongside pstack if you want the full set\.\n/,
+    to: "`deslop`, `control-cli` (for clis and tuis), and `control-ui` (for browser, electron, web) come from the `cursor-team-kit` plugin. this skill bundles them, so you don't need that plugin.\n\n`/loop` is a claude code built-in, and `skill-creator` is an anthropic skill that some sessions have. inside `poteto-mode`, pr-status requests go to the [babysit playbook](./skills/poteto-mode/playbooks/babysit.md).\n",
+  },
+  { file: /^README\.md$/, from: "cursor already has a great plan mode", to: "claude code already has a great plan mode" },
+  {
+    file: /^README\.md$/,
+    from: /## automations\n[\s\S]*?(?=## license)/,
+    to: "## automations\n\nupstream pstack also ships a dormant automation pack, benny, that triages slack issue reports and fixes confirmed bugs. it runs on cursor automations, so it is not part of this skill. in claude code, a scheduled task that starts a fresh session per run can carry the same stages.\n\n",
+  },
+  { file: /^README\.md$/, from: "opens a todo list", to: "opens a task list" },
+
+  // Guide
+  { file: /^docs\/guide\/01-setup\.md$/, from: "you install the plugin", to: "you install the skill" },
+  {
+    file: /^docs\/guide\/01-setup\.md$/,
+    from: /## Install the plugin\n[\s\S]*?covers the other differences\.\n/,
+    to: "## Install the skill\n\nCopy the `pstack` folder to `~/.claude/skills/pstack/`, or to `.claude/skills/pstack/` inside one repository, then start a new Claude Code session. Every command in this guide is `/pstack <name>`, such as `/pstack setup-pstack`.\n\nOn claude.ai, upload `pstack.zip` under Settings → Capabilities → Skills. There pstack has no subagents, so it runs their steps inline, as [pstack on claude.ai](../harness/claude-ai.md) describes.\n",
+  },
+  {
+    file: /^docs\/guide\/01-setup\.md$/,
+    from: /To keep `\/poteto-mode` on for the whole chat[^\n]*/,
+    to: "Claude Code has no Custom Modes. Once loaded, the skill stays in the conversation, so say \"new task\" to switch tasks, and start a fresh chat with `/pstack poteto-mode` when a long one drifts.",
+  },
+  { file: /^docs\/guide\/02-poteto-mode\.md$/, from: "and a Custom Mode keeps `/poteto-mode` in context on every turn.", to: "and the loaded skill stays in context across turns." },
+  {
+    file: /^docs\/guide\/02-poteto-mode\.md$/,
+    from: /The cleanest isolation is a \[cloud subagent\][^\n]*/,
+    to: "The cleanest isolation is a [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web). Each one gets its own container and branch, so it can install dependencies and run your app without touching your machine. Locally, ask for subagents with `isolation: \"worktree\"`, so each gets its own git worktree.",
+  },
+  { file: /^docs\/guide\/04-design\.md$/, from: "from a different model vendor", to: "from a different model family" },
+  { file: /^docs\/guide\/04-design\.md$/, from: "When no model from another vendor can run", to: "When no model from another family can run" },
+  { file: /^docs\/guide\/05-build-and-clean\.md$/, from: "`/deslop` ships in the `cursor-team-kit` plugin, not in pstack. If you don't have it, ask for the same outcome in plain words:", to: "`/deslop` comes from the `cursor-team-kit` plugin and is bundled in this skill. You can also ask for the same outcome in plain words:" },
+  { file: /^docs\/guide\/07-overnight\.md$/, from: "an isolated worktree or cloud agent", to: "an isolated worktree or cloud session" },
+  { file: /^docs\/guide\/07-overnight\.md$/, from: "`/loop` is Cursor's built-in wake mechanism", to: "`/loop` is Claude Code's built-in wake mechanism" },
+  { file: /^docs\/guide\/07-overnight\.md$/, from: "or restart Cursor.", to: "or restart Claude Code." },
+  {
+    file: /^docs\/guide\/07-overnight\.md$/,
+    from: /A \[Cursor Project\]\(https:\/\/cursor\.com\/blog\/projects\) gives one coordinator agent a persistent thread\. The coordinator doesn't write code\. It directs subagents, which run in the cloud by default, so the work continues when your laptop is closed\./,
+    to: "A Claude Code cloud session can act as one coordinator with a persistent thread. The coordinator doesn't write code. It directs subagents in their own worktrees, and the work continues when your laptop is closed.",
+  },
+  { file: /^docs\/guide\/07-overnight\.md$/, from: "Give each body of work its own Project,", to: "Give each body of work its own coordinator session," },
+  { file: /^docs\/guide\/07-overnight\.md$/, from: "- Drag related chats into the Project, finished ones included. They become context for every agent in it.", to: "- Point the coordinator at related past sessions with `/pstack recall`, so their context reaches every agent it starts." },
+  { file: /^docs\/guide\/07-overnight\.md$/, from: "One prompt can carry a whole Project,", to: "One prompt can carry a whole body of work," },
+  {
+    file: /^docs\/guide\/07-overnight\.md$/,
+    from: /pstack ships this as a dormant \[automation pack\][^\n]*/,
+    to: "Upstream pstack ships this as a dormant automation pack for Slack issue reports, but it runs on Cursor Automations, so it is not part of this skill. In Claude Code, a scheduled task that starts a fresh session per run can carry the same stages.",
+  },
+  { file: /^docs\/guide\/README\.md$/, from: "and Projects and automations that scale past one agent", to: "and coordinator sessions and scheduled runs that scale past one agent" },
+  { file: /^docs\/guide\/09-make-it-yours\.md$/, from: "which routes through Cursor's built-in `create-skill`", to: "which routes through the `skill-creator` skill when the session has it" },
+  { file: /^docs\/guide\/10-recipes-and-pitfalls\.md$/, from: "Run them as cloud agents, or say", to: 'Give each its own worktree (`isolation: "worktree"`), or say' },
+  { from: /\ba todo list\b/g, to: "a task list" },
+
+  // make-bot-ui runs on Cursor Automations webhook routines, so the bundle leaves it out. Drop the pointers to it.
+  { file: /^skills\/poteto-help\/SKILL\.md$/, from: /^\| Build a page whose buttons wake a Grok Bot[^\n]*\n/m, to: "" },
+  { file: /^README\.md$/, from: /^\| \[`\/make-bot-ui`\][^\n]*\n/m, to: "" },
+  { file: /^docs\/guide\/09-make-it-yours\.md$/, from: /## Build a bot UI with `\/make-bot-ui`\n\n[^\n]*\n\n/, to: "" },
+  { from: /Cursor's built-in `create-skill` flow/g, to: "the `skill-creator` skill (when the session has it)" },
+
+  { file: /^README\.md$/, from: "the default panel is fable 5.2 / opus 5.5 / gemini 4 neon.", to: "the default panel is fable / opus / sonnet." },
+  { file: /^skills\/poteto-mode\/SKILL\.md$/, from: "A Gemini seat runs at", to: "A Sonnet panel seat runs at" },
+
   // Paths
   { from: "~/.cursor/rules/pstack-models.mdc", to: "~/.claude/rules/pstack-models.md" },
   { from: "pstack-models.mdc", to: "pstack-models.md", optional: true },
@@ -134,6 +225,14 @@ export const REWRITES = [
   { from: /\bclaude-(opus|fable|sonnet|haiku)-\d+-\d+-(low|medium|high|xhigh|max)(?:-fast)?\b/g, to: "$1 $2" },
   { from: /\bgemini-4-neon-(low|medium|high|xhigh)\b/g, to: "sonnet $1" },
 ];
+
+// `/name` for a bundled skill becomes `/pstack name`, because one skill takes its sub-skill as an argument.
+export function slashRule(names) {
+  return { from: new RegExp(`(?<=^|[\\s\`(|"'>\\[])\\/(?:pstack:)?(${names.join("|")})(?![\\w/<-])`, "gm"), to: "/pstack $1" };
+}
+
+// A line of the README or guide may name Cursor only in these contexts.
+export const CURSOR_OK = /cursor-team-kit|cursor\/plugins|Netflix, and Cursor|code at Cursor|Cursor Automations|cursor automations|cursor-only|than cursor|adapted where cursor/i;
 
 // What must not survive in the bundle's skills and agents.
 export const LEFTOVERS = [
@@ -145,7 +244,7 @@ export const LEFTOVERS = [
   /\.mdc\b|\.cursor\/|\.cursor-plugin/,
   /agent-transcripts/,
   /\btodo ?list\b/i,
-  /\bclaude-(opus|fable|sonnet|haiku)-\d|\bgemini-\d|\bgrok-\d|\bgpt-\d/,
+  /\bclaude-(opus|fable|sonnet|haiku)-\d|\bgemini\b|\bgrok\b|\bgpt-\d/i,
   /Cursor's built-in|Cursor's `\/loop`|Cursor cloud agent|(another|parent's|one|other) vendor/,
 ];
 
@@ -154,9 +253,9 @@ function pattern(from) {
 }
 
 // Applies every rule to `files` (path → text) in place. Returns the rules that matched nothing.
-export function rewrite(files) {
+export function rewrite(files, extra = []) {
   const missed = [];
-  for (const rule of REWRITES) {
+  for (const rule of [...REWRITES, ...extra]) {
     const re = pattern(rule.from);
     let hits = 0;
     for (const [path, text] of files) {
