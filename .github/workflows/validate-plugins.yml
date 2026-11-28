@@ -34,5 +34,8 @@ jobs:
       - name: Check generated pstack skill bundle
         run: node scripts/generate-pstack-skill-bundle.mjs --check
 
+      - name: Test pstack Claude Code override scripts
+        run: node --test pstack/docs/harness/claude-code-overrides/*/scripts/test/*.test.mjs
+
       - name: Test pstack skill scripts
         run: node --disable-warning=ExperimentalWarning --test pstack/skills/*/scripts/test/*.test.ts

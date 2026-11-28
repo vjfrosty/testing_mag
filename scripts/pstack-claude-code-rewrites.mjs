@@ -207,10 +207,17 @@ export const REWRITES = [
   { file: /^docs\/guide\/10-recipes-and-pitfalls\.md$/, from: "Run them as cloud agents, or say", to: 'Give each its own worktree (`isolation: "worktree"`), or say' },
   { from: /\ba todo list\b/g, to: "a task list" },
 
-  // make-bot-ui runs on Cursor Automations webhook routines, so the bundle leaves it out. Drop the pointers to it.
-  { file: /^skills\/poteto-help\/SKILL\.md$/, from: /^\| Build a page whose buttons wake a Grok Bot[^\n]*\n/m, to: "" },
-  { file: /^README\.md$/, from: /^\| \[`\/make-bot-ui`\][^\n]*\n/m, to: "" },
-  { file: /^docs\/guide\/09-make-it-yours\.md$/, from: /## Build a bot UI with `\/make-bot-ui`\n\n[^\n]*\n\n/, to: "" },
+  // make-bot-ui is replaced by a Claude Code version, so the pointers to it describe that one.
+  { file: /^skills\/poteto-help\/SKILL\.md$/, from: "| Build a page whose buttons wake a Grok Bot over a webhook |", to: "| Build a page whose buttons start a Claude Code run, on this computer or in the cloud |" },
+  {
+    file: /^README\.md$/,
+    from: "you want a page or dashboard whose buttons wake a Grok Bot over a webhook, including the sender-key handoff and Tailscale.",
+    to: "you want a page or dashboard whose buttons start a claude code run, on your computer or as a cloud scheduled task, including the token handoff and tailscale.",
+  },
+  { file: /^docs\/guide\/09-make-it-yours\.md$/, from: "One situational skill is for Grok Bot users.", to: "One situational skill puts buttons in front of your agent." },
+  { file: /^docs\/guide\/09-make-it-yours\.md$/, from: "whose buttons wake a bot over a webhook routine", to: "whose buttons start a Claude Code run, on your computer or as a cloud scheduled task" },
+  { file: /^docs\/guide\/09-make-it-yours\.md$/, from: "each swipe ask the bot to act", to: "each swipe ask Claude Code to act" },
+  { file: /^docs\/guide\/09-make-it-yours\.md$/, from: "holds the webhook's sender key, so the key never reaches", to: "holds the cloud task's trigger token, so the token never reaches" },
   { from: /Cursor's built-in `create-skill` flow/g, to: "the `skill-creator` skill (when the session has it)" },
 
   { file: /^README\.md$/, from: "the default panel is fable 5.2 / opus 5.5 / gemini 4 neon.", to: "the default panel is fable / opus / sonnet." },
